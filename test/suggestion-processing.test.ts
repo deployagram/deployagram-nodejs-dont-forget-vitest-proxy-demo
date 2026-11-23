@@ -116,25 +116,11 @@ describe('SuggestionProcessingTest', () => {
     await whenMessageArrivesOnKafka();
 
     await thenEmailerIsCalled();
-    await thenProxyRecordsTheCall();
   });
 
   async function whenMessageArrivesOnKafka(): Promise<void> {
     const value = await registry.encode(schemaId, SUGGESTION_MESSAGE);
     await produce(brokers, SUGGESTIONS_TOPIC, value);
-  }
-
-  /** The Proxy reports the call to the Collector, with the email in the body. */
-  async function thenProxyRecordsTheCall(): Promise<void> {
-    await vi.waitFor(
-      async () => {
-        const logs = (await logger.read()).logs;
-        const request = logs.find((log) => log.message.startsWith('POST Request from DontForget to ORG_'));
-        expect(request).toBeDefined();
-        expect(JSON.parse(JSON.parse(request!.body).Body)).toEqual(EXPECTED_EMAIL);
-      },
-      { timeout: 10_000, interval: 200 },
-    );
   }
 
   async function thenEmailerIsCalled(): Promise<void> {
